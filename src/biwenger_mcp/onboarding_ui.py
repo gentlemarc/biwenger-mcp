@@ -477,7 +477,7 @@ CONNECT_CONTENT = r"""
 <section class="primary-panel" aria-labelledby="page-title">
   <p class="eyebrow">Conexión local segura</p>
   <h1 id="page-title">Conecta <em>tu liga.</em></h1>
-  <p class="lead">Accede con tu cuenta de Biwenger para consultar plantilla, presupuesto y mercado desde Claude. Este MCP no puede pujar, vender ni cambiar tu alineación.</p>
+  <p class="lead">Accede con tu cuenta de Biwenger para consultar plantilla, presupuesto y mercado desde asistentes de IA compatibles con MCP. Este MCP no puede pujar, vender ni cambiar tu alineación.</p>
   <div class="local-note">
     <span class="local-note-icon" aria-hidden="true">✓</span>
     <span>Esta página se ejecuta localmente en tu ordenador. La contraseña se utiliza para iniciar sesión en Biwenger y se descarta inmediatamente.</span>

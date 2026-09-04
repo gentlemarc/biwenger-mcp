@@ -157,6 +157,8 @@ def test_connect_page_is_distinct_local_and_platform_neutral():
         assert "Proyecto no oficial" in page
         assert "localmente en tu ordenador" in page
         assert "almacenamiento seguro del sistema" in page
+        assert "desde asistentes de IA compatibles con MCP" in page
+        assert "desde Claude" not in page
         assert "Solo lectura" in page
         assert "Google, Apple o Facebook" in page
         assert "www.biwenger.com/faq/cuentas-contrasenas-combinar-cuentas/" in page
