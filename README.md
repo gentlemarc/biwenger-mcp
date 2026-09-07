@@ -63,7 +63,27 @@ Al arrancar se ejecuta un diagnóstico acotado. Solo se registran las consultas 
 - Los campos ausentes se devuelven como desconocidos; no se convierten en cero.
 - Nombres, noticias y textos de terceros se tratan como datos no fiables.
 
-El [diagrama del flujo de datos](docs/ARCHITECTURE.md) explica los límites entre Claude, el proceso local, el llavero y Biwenger.
+El [diagrama del flujo de datos](docs/ARCHITECTURE.md) explica los límites entre el host, el proceso local, el llavero y Biwenger.
+
+## V2 — Agent Advisor
+
+V2 está en desarrollo sobre una arquitectura *host-native*. Claude Desktop, Codex u otro host
+compatible con MCP aportará el modelo y el bucle de herramientas mediante el acceso que ya utiliza
+el usuario, por ejemplo su suscripción. El proyecto aportará estrategias tipadas, procedimientos
+reutilizables y políticas deterministas en Python. Biwenger Advisor no solicita ni almacena una
+clave adicional de modelos y no factura llamadas: el acceso y los posibles costes dependen del host
+elegido.
+
+El primer milestone incorpora únicamente la base de contratos en [`advisor/`](advisor/): todavía
+no registra herramientas nuevas ni ejecuta recomendaciones. En PR 2, el mismo servidor MCP
+expondrá de forma aditiva los esquemas, validadores y recibos temporales de observación. Las
+decisiones y los límites están en
+[ADR-001](docs/ADR-001-v2-host-native.md), la
+[arquitectura V2](docs/V2-AGENT-ARCHITECTURE.md) y su
+[política de privacidad](docs/V2-PRIVACY.md).
+
+El Advisor seguirá siendo exclusivamente de consulta. Un informe declarará siempre
+`read_only: true` y `executable: false`; las acciones humanas y aprobaciones pertenecen a V3.
 
 ## Desarrollo
 
@@ -136,7 +156,13 @@ Las pruebas automatizadas usan respuestas sintéticas anonimizadas. No sustituye
 
 ## Próxima entrega
 
-El análisis de rivales añadirá `get_league_standings`, `list_league_members` y `get_league_team(member_id)`. Validará que el participante pertenezca a la liga y no devolverá correo, saldo, dispositivos ni otros datos de cuenta. La alineación rival seguirá siendo desconocida cuando Biwenger no la proporcione.
+La siguiente entrega de V2 probará cómo exponer al host los esquemas, la validación de contratos y
+los recibos temporales de observación desde el mismo MCP. Se revisará antes de implementar las
+señales financieras y el procedimiento completo del Market Advisor.
+
+El análisis de rivales permanece en el roadmap posterior: añadirá `get_league_standings`,
+`list_league_members` y `get_league_team(member_id)` sin devolver correo, saldo, dispositivos ni
+otros datos de cuenta.
 
 ## Licencia y atribución
 

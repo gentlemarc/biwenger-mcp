@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  mcp:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          python-version: "3.11"
+      - run: uv sync --frozen --all-groups --python 3.11
+      - run: uv run ruff check .
+      - run: uv run pytest -q
+
+  advisor:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: advisor
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          python-version: "3.11"
+      - run: uv sync --frozen --all-groups --python 3.11
+      - run: uv run ruff check .
+      - run: uv run pytest -q
+      - run: uv build

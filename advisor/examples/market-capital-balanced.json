@@ -1,0 +1,12 @@
+{
+  "schema_version": "1",
+  "name": "Capital a tres semanas",
+  "objective": "maximize_squad_capital",
+  "horizon_days": 21,
+  "risk_profile": "balanced",
+  "currency": "EUR",
+  "minimum_cash": 1000000,
+  "protected_player_ids": [101, 205],
+  "max_recommendations": 5,
+  "language": "es"
+}
