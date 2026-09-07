@@ -17,11 +17,12 @@ if [[ ! -x .venv/bin/biwenger ]]; then
 fi
 
 if .venv/bin/biwenger configure; then
-  if .venv/bin/biwenger diagnose --report docs/VALIDATION.md; then
+  mkdir -p .local
+  if .venv/bin/biwenger diagnose --report .local/VALIDATION.md; then
     print 'Diagnóstico terminado. Revisa los estados y compara con la aplicación de Biwenger.'
     print 'Reinicia la conexión MCP de Codex para cargar las herramientas verificadas.'
   else
-    print 'Hay consultas pendientes o fallidas. Consulta docs/VALIDATION.md; no se ha cambiado tu equipo.'
+    print 'Hay consultas pendientes o fallidas. Consulta .local/VALIDATION.md; no se ha cambiado tu equipo.'
   fi
 else
   print 'La configuración no se ha completado.'

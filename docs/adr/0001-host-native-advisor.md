@@ -4,6 +4,9 @@
 - Fecha: 2026-09-05
 - Alcance: V2, exclusivamente de consulta
 
+La composición vigente del sistema se mantiene en la
+[arquitectura consolidada](../ARCHITECTURE.md).
+
 ## Contexto
 
 V1 ofrece un MCP local que autentica una cuenta de Biwenger, conserva su sesión de forma local y

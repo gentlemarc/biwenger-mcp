@@ -78,9 +78,9 @@ El primer milestone incorpora únicamente la base de contratos en [`advisor/`](a
 no registra herramientas nuevas ni ejecuta recomendaciones. En PR 2, el mismo servidor MCP
 expondrá de forma aditiva los esquemas, validadores y recibos temporales de observación. Las
 decisiones y los límites están en
-[ADR-001](docs/ADR-001-v2-host-native.md), la
-[arquitectura V2](docs/V2-AGENT-ARCHITECTURE.md) y su
-[política de privacidad](docs/V2-PRIVACY.md).
+[ADR-001](docs/adr/0001-host-native-advisor.md), la
+[arquitectura consolidada](docs/ARCHITECTURE.md) y la
+[política de privacidad](docs/PRIVACY.md#v2-agent-advisor).
 
 El Advisor seguirá siendo exclusivamente de consulta. Un informe declarará siempre
 `read_only: true` y `executable: false`; las acciones humanas y aprobaciones pertenecen a V3.
@@ -138,7 +138,7 @@ El script:
 4. conserva el `.mcpb` instalable como ZIP estricto y genera su SHA-256;
 5. crea por separado una copia `-dev-signed.mcpb` y verifica criptográficamente su firma de desarrollo.
 
-La copia firmada de desarrollo no se instala: la versión actual de Claude Desktop rechaza los bytes PKCS#7 añadidos después del ZIP durante la vista previa. La salida principal sin ese sufijo es el paquete instalable. Todo queda en `dist/`, que no se versiona. Para una release pública debe revisarse de nuevo la compatibilidad de firma y adjuntar también [las notas de versión](docs/RELEASE_NOTES_0.3.0.md).
+La copia firmada de desarrollo no se instala: la versión actual de Claude Desktop rechaza los bytes PKCS#7 añadidos después del ZIP durante la vista previa. La salida principal sin ese sufijo es el paquete instalable. Todo queda en `dist/`, que no se versiona. Para una release pública debe revisarse de nuevo la compatibilidad de firma y adjuntar también el [registro de cambios](CHANGELOG.md).
 
 ## Validación real
 
@@ -153,6 +153,7 @@ Antes de considerar estable una versión:
 - revisa seguridad, privacidad y condiciones vigentes del servicio.
 
 Las pruebas automatizadas usan respuestas sintéticas anonimizadas. No sustituyen esta comparación manual.
+El estado de las suites y capacidades comprobadas está en [Pruebas y validación](docs/TESTING.md).
 
 ## Próxima entrega
 
