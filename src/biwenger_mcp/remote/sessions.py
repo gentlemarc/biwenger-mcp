@@ -59,7 +59,11 @@ class SessionRecord:
     def from_json(cls, text: str) -> SessionRecord:
         try:
             data = json.loads(text)
-            if not isinstance(data, dict) or data.get("version") != SESSION_VERSION:
+            if (
+                not isinstance(data, dict)
+                or type(data.get("version")) is not int
+                or data["version"] != SESSION_VERSION
+            ):
                 raise ValueError()
             user = data.get("user")
             if not isinstance(user, str) or not re.fullmatch(USER_PATTERN, user):

@@ -77,6 +77,10 @@ async def run_login(
         raise BiwengerError(
             "output_exists", "El fichero de salida ya existe; elige otra ruta o bórralo."
         )
+    if not output.parent.is_dir():
+        raise BiwengerError(
+            "invalid_config", "La carpeta del fichero de salida no existe; créala o elige otra ruta."
+        )
     owns_auth = auth is None
     client = auth or AuthenticationClient()
     try:

@@ -167,3 +167,25 @@ def test_login_command_refuses_non_tty(monkeypatch, capsys):
 def test_password_is_not_an_argument_or_env():
     with pytest.raises(SystemExit):
         main(["login", "--user", "marc", "--output", "s.json", "--password", "x"])
+
+
+async def test_login_refuses_missing_output_directory_before_asking(tmp_path, fake_auth):
+    def never(_prompt):
+        raise AssertionError("no debe pedir credenciales")
+
+    with pytest.raises(BiwengerError) as error:
+        await run_login(
+            "marc", tmp_path / "no-existe" / "s.json", auth=fake_auth,
+            ask=never, ask_secret=never,
+        )
+    assert error.value.code == "invalid_config"
+    assert "carpeta" in error.value.message
+
+
+def test_session_record_rejects_boolean_version(settings):
+    record = SessionRecord("marc", settings, datetime(2026, 12, 11, 13, tzinfo=timezone.utc), None)
+    text = record.to_json().replace('"version": 1', '"version": true')
+    assert '"version": true' in text
+    with pytest.raises(BiwengerError) as error:
+        SessionRecord.from_json(text)
+    assert error.value.code == "invalid_config"
