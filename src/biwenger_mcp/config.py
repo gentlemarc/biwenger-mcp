@@ -6,6 +6,7 @@ import json
 import os
 import stat
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 from typing import Literal, Protocol
@@ -36,7 +37,16 @@ def default_config_path() -> Path:
     override = os.environ.get("BIWENGER_CONFIG")
     if override:
         return Path(override).expanduser()
-    return Path.home() / "Library" / "Application Support" / "Biwenger MCP" / "settings.json"
+    return default_config_dir() / "settings.json"
+
+
+def default_config_dir() -> Path:
+    """Carpeta de preferencias propia de cada sistema; nunca contiene secretos."""
+    if sys.platform == "win32":
+        appdata = os.environ.get("APPDATA")
+        base = Path(appdata) if appdata else Path.home() / "AppData" / "Roaming"
+        return base / "Biwenger MCP"
+    return Path.home() / "Library" / "Application Support" / "Biwenger MCP"
 
 
 def legacy_config_path() -> Path:
@@ -104,28 +114,41 @@ class KeyringBackend:
             ) from None
         return keyring, KeyringError
 
+    @staticmethod
+    def _fallback() -> SecurityCLIBackend:
+        """El binario `security` solo existe en macOS; en otros sistemas no hay alternativa."""
+        if sys.platform != "darwin":
+            raise BiwengerError(
+                "secure_storage_unavailable",
+                "El almacenamiento seguro del sistema no está disponible.",
+            ) from None
+        return SecurityCLIBackend()
+
     def get(self, service: str, account: str) -> str | None:
         keyring, error = self._keyring()
         try:
             return keyring.get_password(service, account)
         except error:
-            return SecurityCLIBackend().get(service, account)
+            return self._fallback().get(service, account)
 
     def set(self, service: str, account: str, value: str) -> None:
         keyring, error = self._keyring()
         try:
             keyring.set_password(service, account, value)
         except error:
-            SecurityCLIBackend().set(service, account, value)
+            self._fallback().set(service, account, value)
 
     def delete(self, service: str, account: str) -> None:
         keyring, error = self._keyring()
         try:
             keyring.delete_password(service, account)
         except keyring.errors.PasswordDeleteError:
+            if sys.platform != "darwin":
+                # Fuera de macOS este error significa que no había sesión guardada.
+                return
             SecurityCLIBackend().delete(service, account)
         except error:
-            SecurityCLIBackend().delete(service, account)
+            self._fallback().delete(service, account)
 
 
 class SecurityCLIBackend:
@@ -196,11 +219,13 @@ def _read_nonsecret(path: Path) -> dict:
         info = path.stat()
         if not stat.S_ISREG(info.st_mode):
             raise BiwengerError("unsafe_config", "La configuración debe ser un archivo regular.")
-        if info.st_mode & 0o077:
+        # Windows no tiene bits de permisos POSIX: la carpeta del perfil ya está
+        # restringida al usuario mediante las ACL de NTFS.
+        if sys.platform != "win32" and info.st_mode & 0o077:
             raise BiwengerError("unsafe_config", "La configuración necesita permisos 600.")
         if info.st_size > 32768:
             raise ValueError()
-        data = json.loads(path.read_text())
+        data = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(data, dict):
             raise ValueError()
         return data
@@ -219,8 +244,9 @@ def _atomic_write(path: Path, data: dict) -> None:
         pass
     descriptor, temporary = tempfile.mkstemp(prefix=".settings-", dir=path.parent)
     try:
-        with os.fdopen(descriptor, "w") as output:
-            os.fchmod(output.fileno(), 0o600)
+        with os.fdopen(descriptor, "w", encoding="utf-8") as output:
+            if hasattr(os, "fchmod") and sys.platform != "win32":
+                os.fchmod(output.fileno(), 0o600)
             output.write(json.dumps(data, indent=2, ensure_ascii=False))
         os.replace(temporary, path)
     finally:

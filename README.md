@@ -6,7 +6,7 @@ MCP local y no oficial para consultar una liga de **LaLiga con fichajes Clásica
 
 ## Instalación sencilla en Claude Desktop
 
-La extensión `biwenger-mcp-0.3.0.mcpb` usa el runtime `uv` administrado por Claude Desktop. En macOS no hace falta instalar Python ni abrir una terminal.
+La extensión `biwenger-mcp-0.3.0.mcpb` usa el runtime `uv` administrado por Claude Desktop. En macOS y Windows no hace falta instalar Python ni abrir una terminal.
 
 1. Descarga el `.mcpb` y su archivo `.sha256`.
 2. Abre **Claude Desktop → Settings → Extensions → Advanced settings → Install Extension**.
@@ -57,7 +57,7 @@ Al arrancar se ejecuta un diagnóstico acotado. Solo se registran las consultas 
 
 - El asistente escucha solo en `127.0.0.1`, usa nonce, caduca en diez minutos, limita los cuerpos y no registra credenciales.
 - La contraseña se usa exclusivamente para `POST /api/v2/auth/login` y se descarta después.
-- El token se guarda en el almacenamiento seguro del sistema; la primera versión para macOS utiliza su Llavero. El archivo de preferencias no contiene secretos.
+- El token se guarda en el almacenamiento seguro del sistema: el Llavero en macOS y el Administrador de credenciales en Windows. El archivo de preferencias no contiene secretos.
 - El transporte deportivo permite únicamente `GET` contra hosts y rutas cerradas.
 - No se siguen redirecciones ni proxies del entorno y se limitan tiempos, reintentos y tamaños de respuesta.
 - Los campos ausentes se devuelven como desconocidos; no se convierten en cero.
@@ -87,7 +87,8 @@ uv run biwenger query search_players --arguments '{"query":"Álvaro","limit":5}'
 Para una instalación nueva, `connect` usa el llavero y guarda preferencias en:
 
 ```text
-~/Library/Application Support/Biwenger MCP/settings.json
+~/Library/Application Support/Biwenger MCP/settings.json   (macOS)
+%APPDATA%\Biwenger MCP\settings.json                         (Windows)
 ```
 
 ### Compatibilidad con la sesión antigua de Codex

@@ -1,4 +1,4 @@
-# Instalar en Claude Desktop para macOS
+# Instalar en Claude Desktop para macOS y Windows
 
 Esta versión requiere Claude Desktop `1.40609.0` o posterior. El usuario no necesita instalar Python, `uv` ni usar la terminal.
 
@@ -12,5 +12,13 @@ Esta versión requiere Claude Desktop `1.40609.0` o posterior. El usuario no nec
 Para renovar una sesión caducada, repite `connect_biwenger`. Para eliminarla, usa `disconnect_biwenger`, confirma en la página local y reinicia la extensión.
 
 La primera comprobación debe comparar con la web de Biwenger la plantilla, alineación, saldo, puja máxima y mercado. Esta extensión no puede pujar, comprar, vender, aceptar ofertas ni modificar la alineación.
+
+## Windows
+
+Los pasos son los mismos. Cambia dónde se guarda cada cosa:
+
+- La sesión se guarda en el Administrador de credenciales de Windows, no en el Llavero.
+- Las preferencias sin secretos quedan en `%APPDATA%\Biwenger MCP\settings.json`.
+- El soporte de Windows está cubierto por pruebas automatizadas que simulan la plataforma; falta validarlo en una instalación real. La extensión no usa el proxy del sistema, así que en redes corporativas que obliguen a salir por proxy las consultas a Biwenger pueden fallar.
 
 El proyecto no está afiliado, patrocinado ni respaldado por Biwenger o Diario AS.
