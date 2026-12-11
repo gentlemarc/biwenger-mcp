@@ -28,7 +28,8 @@ abrirlo a quien lo quiera, pero eso no entra en esta versión (ver sección 8).
 ## 3. Lo que no se hace
 
 - Login con Google u OAuth. Va en una versión posterior.
-- Varios usuarios o varias cuentas de Biwenger.
+- Varios usuarios o varias cuentas de Biwenger funcionando. Sí se prepara
+  la estructura (sección 8).
 - Guardar la contraseña de Biwenger en el servidor o renovar el token solo.
 - Herramientas de escritura (pujar, vender, alinear). Sigue siendo solo lectura.
 - Rehacer el asistente de conexión para que funcione en remoto.
@@ -160,16 +161,30 @@ llegue el login con Google.
   ni como variable de entorno: solo por teclado.
 - Solo existe en la línea de comandos, no como herramienta MCP.
 - Marc lo lanza en Cloud Shell, sube el fichero como secreto y lo borra.
+- Por qué no el menú web que ya existe: ese asistente solo escucha en
+  `127.0.0.1` de la máquina que lo ejecuta y guarda en el llavero. En Cloud
+  Shell no hay llavero y la página no pasa sus propias comprobaciones de
+  origen. Adaptarlo para servirlo desde el servidor es justo la pieza de
+  login para otros usuarios, que va en la versión siguiente (sección 8).
+  En esta versión el login por terminal es solo para Marc como operador.
+- La lógica de login sigue separada de cómo se pide (`AuthenticationClient`
+  no sabe si lo llama el menú web o la terminal), para que el menú web
+  pueda reutilizarse en remoto más adelante.
 - Cloud Run lo monta como fichero y `BIWENGER_CONFIG` apunta a él.
 - El código actual exige permisos 600 en ese fichero. Hay que comprobar
   cómo monta Cloud Run los secretos y ajustar esa comprobación solo para el
   modo remoto, sin relajarla en local.
 - Renovar: repetir el login por terminal en Cloud Shell y subir una versión
   nueva del secreto.
-- No se sabe cuánto dura un token de Biwenger: ni Marc ni el repo lo saben.
-  Se acepta como riesgo abierto. La guía de despliegue pide apuntar la fecha
-  de cada login para medirlo con el uso. Si resulta que caduca cada pocos
-  días, se replantea con Marc.
+- El token no es eterno: Biwenger lo caduca cuando quiere y entonces hay
+  que repetir el login. Lo que no se sabe es cada cuánto.
+- Para averiguarlo, el login por terminal mira si el token trae dentro su
+  fecha de caducidad (si es un JWT la trae) y la enseña. Se lee en local,
+  sin enviar el token a ningún sitio. Si el token es opaco, lo dice.
+- El fichero de sesión guarda la fecha del login y, si se conoce, la de
+  caducidad. `get_context` las devuelve en modo remoto, para que Marc vea
+  cuánto le queda o cuánto lleva durando.
+- Si resulta que caduca cada pocos días, se replantea con Marc.
 
 ### 7.5 Arranque
 
@@ -199,6 +214,10 @@ hoy en local.
 - Arranque sin secreto configurado: falla.
 - Modo remoto: no aparecen las herramientas de conexión y desconexión.
 - Modo local: la batería actual pasa sin cambios.
+- Almacén de sesiones: usuario conocido devuelve su sesión, desconocido no.
+- Dos usuarios de prueba no comparten cliente ni caché.
+- Login por terminal: la contraseña no aparece en salida, registros ni
+  fichero; se detecta caducidad en un JWT de prueba y se informa si es opaco.
 
 ### 7.9 Cuándo está terminado
 
@@ -213,14 +232,44 @@ también si su cuenta ofrece cabeceras de petición (modo A) o hay que usar B.
 servidor remoto. Se actualizan para describir los dos modos y los riesgos
 nuevos: token en un servidor, URL pública, secreto de acceso.
 
-## 8. Lo que se deja preparado para después, sin construirlo
+## 8. Terreno preparado para varios usuarios
 
-- **Login con Google**: se cambia la cerradura (7.3) y se vuelve a añadir
-  el conector. Nada más debería moverse.
-- **Varios usuarios**: no se prepara nada. Implica custodiar sesiones de
-  Biwenger de terceros y revisar las condiciones de uso de Biwenger antes
-  de distribuir. Es otro proyecto. Para compartirlo hoy sin custodiar nada,
-  cada persona puede instalar el `.mcpb` local.
+Marc quiere acercarse todo lo posible a que lo use quien quiera. Esta
+versión sigue siendo de un solo usuario, pero se construye con la forma de
+una de varios. Lo que sí se hace ahora:
+
+1. **La cerradura devuelve quién es, no solo si pasa.** Hoy siempre
+   devuelve el mismo identificador de usuario (el de Marc). Con login de
+   Google devolverá el de cada persona.
+2. **La sesión de Biwenger se busca por usuario.** Una pieza "almacén de
+   sesiones" con una operación: dame la sesión de este usuario. Hoy tiene
+   una sola implementación, que lee el fichero montado y solo conoce a un
+   usuario. Mañana se cambia por una que lea de donde toque.
+3. **Un cliente de Biwenger por usuario, no uno global.** Hoy el servidor
+   crea un único cliente al arrancar. En modo remoto se crea al llegar la
+   petición, según quién sea, y se guarda en un registro por usuario. Así
+   la caché y el diagnóstico de herramientas quedan separados por persona
+   sin trabajo extra.
+4. **Nada en el modo remoto da por hecho que solo hay una cuenta:** ni
+   variables globales con la sesión, ni mensajes de error, ni nombres de
+   secretos (el secreto de sesión lleva el identificador de usuario).
+5. **Login separado de su interfaz** (ver 7.4).
+
+Lo que no se hace ahora, y por qué:
+
+- **Login con Google.** Se cambia la cerradura (7.3) y se vuelve a añadir
+  el conector. Con los puntos 1 a 4 hechos, nada más debería moverse.
+- **Menú web de login servido por el servidor**, para que otra persona
+  conecte su Biwenger sin terminal. Cambia el modelo de amenazas: la
+  contraseña de otra gente cruzaría internet hasta el servidor de Marc.
+- **Almacén real de sesiones de terceros** (base de datos, cifrado por
+  usuario, borrado de cuenta).
+- **Revisar las condiciones de uso de Biwenger** antes de abrirlo a otros.
+  No es código, pero es lo que de verdad bloquea el multiusuario.
+
+Estas cuatro dependen de decisiones que aún no están tomadas. Construirlas
+ahora sería adivinar. Para compartirlo hoy sin custodiar nada, cada persona
+puede instalar el `.mcpb` local.
 
 ## 9. Lo que decide quien lo construya
 
@@ -240,10 +289,13 @@ Marc no las ha discutido una a una. Que las revise al leer.
 - Desactivar conexión y desconexión en remoto.
 - El servicio no arranca sin secreto de acceso.
 - Parar si Biwenger bloquea, sin buscar rodeos.
-- No preparar nada para multiusuario.
+- Preparar el terreno multiusuario solo con las cinco piezas de la sección
+  8 (pedido por Marc; el alcance concreto lo propone Claude).
 - Añadir un login por terminal que escribe la sesión en un fichero (7.4).
 - Usar Cloud Shell para todo lo que necesite credenciales de Marc.
-- Aceptar como riesgo abierto que no se sabe cuánto dura el token.
+- Medir la duración del token leyendo su caducidad si la trae (pedido por
+  Marc) y enseñarla en `get_context`.
+- Login por terminal en esta versión; el menú web en remoto, en la siguiente.
 - El paso cero es una puerta dura que lanza Marc (7.1).
 - Construir los dos modos de cerradura, A y B.
 - Terminado significa conexión real desde web y móvil, no solo tests (7.9).
