@@ -1,14 +1,17 @@
 import base64
+import json
 import stat
 import sys
 from datetime import datetime, timezone
 
+import httpx
 import pytest
 
 from biwenger_mcp.auth import AuthenticationSession, LeagueChoice
 from biwenger_mcp.errors import BiwengerError
 from biwenger_mcp.remote.cli import main
 from biwenger_mcp.remote.login import run_login, token_expiry
+from biwenger_mcp.remote.probe import run_probe
 from biwenger_mcp.remote.sessions import SessionRecord
 
 
@@ -189,3 +192,86 @@ def test_session_record_rejects_boolean_version(settings):
     with pytest.raises(BiwengerError) as error:
         SessionRecord.from_json(text)
     assert error.value.code == "invalid_config"
+
+
+@pytest.fixture
+def session_record(settings):
+    return SessionRecord("marc", settings, datetime(2026, 12, 11, 13, tzinfo=timezone.utc), None)
+
+
+@pytest.fixture
+def blocked_private_client(client_factory, payloads, settings):
+    def handler(request):
+        if request.url.path.endswith("/data"):
+            return httpx.Response(200, json={"status": 200, "data": payloads["catalog"]})
+        return httpx.Response(403, json={"status": 403})
+
+    return client_factory(settings, handler=handler)[0]
+
+
+@pytest.fixture
+def unreachable_client(client_factory, settings):
+    def handler(request):
+        raise httpx.ConnectError("sin red")
+
+    return client_factory(settings, handler=handler)[0]
+
+
+async def test_probe_ok(client_factory, session_record):
+    client, _, _ = client_factory(session_record.settings)
+    report = await run_probe(session_record, client=client)
+    assert report["public"] == "ok" and report["private"] == "ok"
+    assert report["token_expires_at"] is None
+
+
+async def test_probe_reports_private_block_without_leaking(blocked_private_client, session_record):
+    report = await run_probe(session_record, client=blocked_private_client)
+    assert report == {**report, "public": "ok", "private": "access_denied"}
+    assert session_record.settings.token.get_secret_value() not in json.dumps(report)
+
+
+async def test_probe_reports_public_failure(unreachable_client, session_record):
+    report = await run_probe(session_record, client=unreachable_client)
+    assert report["public"] == "network_error" and report["private"] == "not_checked"
+
+
+async def test_probe_reports_token_expiry(client_factory, settings):
+    expires = datetime(2027, 1, 1, tzinfo=timezone.utc)
+    record = SessionRecord("marc", settings, datetime(2026, 12, 11, tzinfo=timezone.utc), expires)
+    client, _, _ = client_factory(settings)
+    report = await run_probe(record, client=client)
+    assert report["token_expires_at"] == expires.isoformat()
+
+
+def test_probe_command_needs_session_env(monkeypatch, capsys):
+    monkeypatch.delenv("BIWENGER_SESSION_JSON", raising=False)
+    assert main(["probe"]) == 1
+    assert "BIWENGER_SESSION_JSON" in capsys.readouterr().err
+
+
+def test_probe_command_rejects_bad_session_without_leaking(monkeypatch, capsys):
+    monkeypatch.setenv("BIWENGER_SESSION_JSON", '{"version": 1, "settings": {"token": "secreto-123"}}')
+    assert main(["probe"]) == 1
+    out = capsys.readouterr()
+    assert "secreto-123" not in out.out + out.err
+
+
+def test_probe_command_prints_one_json_line(monkeypatch, capsys, session_record):
+    async def fake_probe(record, *, client=None):
+        return {"public": "ok", "private": "ok", "checked_at": "x", "token_expires_at": None}
+
+    monkeypatch.setattr("biwenger_mcp.remote.cli.run_probe", fake_probe)
+    monkeypatch.setenv("BIWENGER_SESSION_JSON", session_record.to_json())
+    assert main(["probe"]) == 0
+    lines = capsys.readouterr().out.strip().splitlines()
+    assert len(lines) == 1 and json.loads(lines[0])["public"] == "ok"
+
+
+def test_probe_command_fails_when_private_blocked(monkeypatch, capsys, session_record):
+    async def fake_probe(record, *, client=None):
+        return {"public": "ok", "private": "access_denied", "checked_at": "x", "token_expires_at": None}
+
+    monkeypatch.setattr("biwenger_mcp.remote.cli.run_probe", fake_probe)
+    monkeypatch.setenv("BIWENGER_SESSION_JSON", session_record.to_json())
+    assert main(["probe"]) == 1
+    assert "access_denied" in capsys.readouterr().out
