@@ -4,13 +4,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_manifest_is_uv_macos_and_declares_no_credentials():
+def test_manifest_is_uv_desktop_and_declares_no_credentials():
     manifest = json.loads((ROOT / "mcpb" / "manifest.json").read_text())
     assert manifest["manifest_version"] == "0.4"
     assert manifest["server"]["type"] == "uv"
     assert manifest["server"]["entry_point"] == "mcpb_server.py"
     assert manifest["server"]["mcp_config"]["command"] == "uv"
-    assert manifest["compatibility"]["platforms"] == ["darwin"]
+    assert manifest["compatibility"]["platforms"] == ["darwin", "win32"]
     assert manifest["license"] == "MIT"
     assert "user_config" not in manifest
     serialized = json.dumps(manifest).lower()

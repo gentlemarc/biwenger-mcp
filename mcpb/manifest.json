@@ -47,7 +47,7 @@
   ],
   "compatibility": {
     "claude_desktop": ">=1.40609.0",
-    "platforms": ["darwin"],
+    "platforms": ["darwin", "win32"],
     "runtimes": {"python": ">=3.11,<4"}
   }
 }
