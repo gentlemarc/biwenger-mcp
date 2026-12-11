@@ -25,13 +25,19 @@ async def run_probe(record: SessionRecord, *, client: BiwengerClient | None = No
         except BiwengerError as error:
             report["public"] = error.code
             return report
-        result = (await client.get_context())["data"]
-        if result["connection"] == "connected":
-            report["private"] = "ok"
-        elif result["connection"] == "private_unavailable":
-            report["private"] = result["private_error"]["code"]
-        else:
-            report["private"] = "not_configured"
+        try:
+            result = (await client.get_context())["data"]
+            if result["connection"] == "connected":
+                report["private"] = "ok"
+            elif result["connection"] == "private_unavailable":
+                report["private"] = result["private_error"]["code"]
+            else:
+                report["private"] = "not_configured"
+        except BiwengerError as error:
+            report["private"] = error.code
+        except Exception:
+            # Sin mensaje ni detalle: podría arrastrar el token.
+            report["private"] = "unexpected_error"
         return report
     finally:
         if owns_client:

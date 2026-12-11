@@ -275,3 +275,32 @@ def test_probe_command_fails_when_private_blocked(monkeypatch, capsys, session_r
     monkeypatch.setenv("BIWENGER_SESSION_JSON", session_record.to_json())
     assert main(["probe"]) == 1
     assert "access_denied" in capsys.readouterr().out
+
+
+class _FailingPrivateClient:
+    def __init__(self, error):
+        self.error = error
+        self.calls = 0
+
+    async def get_context(self, *, include_private=True):
+        self.calls += 1
+        if include_private:
+            raise self.error
+        return {"data": {"connection": "public_only"}}
+
+    async def close(self):
+        return None
+
+
+async def test_probe_reports_biwenger_error_raised_by_private_check(session_record):
+    client = _FailingPrivateClient(BiwengerError("schema_changed", "texto con secreto-123"))
+    report = await run_probe(session_record, client=client)
+    assert report["public"] == "ok" and report["private"] == "schema_changed"
+    assert "secreto-123" not in json.dumps(report)
+
+
+async def test_probe_reports_unexpected_error_raised_by_private_check(session_record):
+    client = _FailingPrivateClient(RuntimeError("secreto-123"))
+    report = await run_probe(session_record, client=client)
+    assert report["public"] == "ok" and report["private"] == "unexpected_error"
+    assert "secreto-123" not in json.dumps(report)

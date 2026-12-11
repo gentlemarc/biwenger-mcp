@@ -60,23 +60,41 @@ Debes ver: el prompt cambia y ahora termina en `biwenger-mcp`.
 
 ### 4. Instalar uv
 
-Dónde: Cloud Shell. Según la documentación de Cloud Shell, `uv` ya viene instalado. Compruébalo:
+Dónde: Cloud Shell. La documentación de Cloud Shell dice que `uv` ya viene instalado. Compruébalo:
 
 ```
 uv --version
 ```
 
-Debes ver: `uv` seguido de un número de versión. Si dice `command not found`, instálalo con este otro comando (se instala en tu carpeta personal, que sí se conserva):
+Debes ver: `uv` seguido de un número de versión. Si lo ves, pasa al paso 5.
+
+Si dice `command not found`, instálalo en tu carpeta personal (que sí se conserva entre sesiones):
 
 ```
 pip install --user uv
 ```
 
-Debes ver: `Successfully installed uv-...`. Después vuelve a lanzar `uv --version`. Si sigue sin encontrarlo, cierra y abre Cloud Shell.
+Debes ver: `Successfully installed uv-...`. Esta instalación con pip está en la documentación de uv. Que quede en `~/.local/bin` no lo he podido verificar (sin verificar).
+
+Vuelve a comprobar:
+
+```
+uv --version
+```
+
+Si sigue diciendo `command not found`, prueba llamándolo por su ruta completa:
+
+```
+~/.local/bin/uv --version
+```
+
+Debes ver: `uv` y un número de versión. Si funciona así, en el paso 5 escribe `~/.local/bin/uv` donde la guía pone `uv`.
+
+Si tampoco funciona, para y avisa a Claude con el texto exacto del error.
 
 ### 5. Iniciar sesión en Biwenger
 
-Dónde: Cloud Shell, dentro de la carpeta `biwenger-mcp`. El fichero se guarda en tu carpeta personal, fuera del código, para que no se suba por error.
+Dónde: Cloud Shell, dentro de la carpeta `biwenger-mcp`. Si en el paso 4 tuviste que usar la ruta completa, escribe `~/.local/bin/uv` en lugar de `uv`. El fichero se guarda en tu carpeta personal, fuera del código, para que no se suba por error.
 
 ```
 uv run biwenger-remote login --user marc --output ~/session.json
@@ -100,6 +118,12 @@ gcloud secrets create biwenger-session-marc --data-file=$HOME/session.json --rep
 ```
 
 Debes ver: `Created secret [biwenger-session-marc].` y `Created version [1] of the secret [biwenger-session-marc].`
+
+Si este comando falla, borra el fichero antes de parar y de avisar a Claude. Contiene tu token y Cloud Shell guarda tu carpeta personal entre sesiones:
+
+```
+rm ~/session.json
+```
 
 ### 7. Borrar el fichero de sesión
 
@@ -137,7 +161,7 @@ gcloud secrets add-iam-policy-binding biwenger-session-marc --member=serviceAcco
 
 Debes ver: `Updated IAM policy for secret [biwenger-session-marc].`
 
-Para construir la imagen desde el código, esa misma cuenta necesita el rol Cloud Run Builder, según la documentación de Cloud Run:
+Para construir la imagen desde el código, esa misma cuenta necesita el rol Cloud Run Builder. El rol sí aparece en la documentación de Cloud Run. El comando exacto de abajo no lo he comprobado en la referencia de `gcloud` (sin verificar):
 
 ```
 gcloud projects add-iam-policy-binding PROJECT_ID --member=serviceAccount:PROJECT_NUMBER-compute@developer.gserviceaccount.com --role=roles/run.builder
@@ -194,5 +218,6 @@ Cualquier otra cosa significa que no pasa. Por ejemplo `"public": "access_denied
 Qué hacer si no pasa:
 
 - Para ahí.
+- Si el fichero `~/session.json` sigue existiendo, bórralo con `rm ~/session.json`. Contiene tu token.
 - Copia la línea JSON y cuéntasela a Claude. No contiene tu token ni tu contraseña.
 - No pruebes rodeos: ni proxies, ni cambiar de IP, ni imitar la app oficial de Biwenger. Si Biwenger bloquea, el proyecto se detiene.
