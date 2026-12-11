@@ -1,8 +1,9 @@
 # Conector remoto de Biwenger MCP: diseño
 
 - Creado: 2026-12-11
-- Estado: pendiente de aprobación de Marc
+- Estado: aprobado por Marc el 2026-12-11
 - Rama de trabajo: `remote-connector`
+- Plan: `docs/superpowers/plans/2026-12-11-conector-remoto.md`
 - Sustituye a: nada. El modo local (stdio y `.mcpb`) sigue igual.
 
 ## 1. Qué se quiere y por qué
@@ -90,9 +91,9 @@ Marc aprobó A, con B de reserva. C queda para después.
 
 ### Dónde vive el token de Biwenger
 
-Una sola opción razonable: el modo de fichero que el código ya tiene
-(`BIWENGER_CONFIG`), con el fichero servido por Secret Manager. Se descartó
-guardar la contraseña en el servidor para renovar solo.
+Una sola opción razonable: la sesión como secreto en Secret Manager, que
+Cloud Run entrega al servicio. Se descartó guardar la contraseña en el
+servidor para renovar solo.
 
 ## 7. Diseño
 
@@ -170,10 +171,11 @@ llegue el login con Google.
 - La lógica de login sigue separada de cómo se pide (`AuthenticationClient`
   no sabe si lo llama el menú web o la terminal), para que el menú web
   pueda reutilizarse en remoto más adelante.
-- Cloud Run lo monta como fichero y `BIWENGER_CONFIG` apunta a él.
-- El código actual exige permisos 600 en ese fichero. Hay que comprobar
-  cómo monta Cloud Run los secretos y ajustar esa comprobación solo para el
-  modo remoto, sin relajarla en local.
+- Cloud Run entrega ese secreto al servicio en una variable de entorno
+  (`BIWENGER_SESSION_JSON`). Se descartó montarlo como fichero y reutilizar
+  `BIWENGER_CONFIG`: el lector actual rechaza enlaces simbólicos y exige
+  permisos 600, y un secreto montado no garantiza ninguna de las dos cosas.
+  El lector de ficheros del modo local no se relaja.
 - Renovar: repetir el login por terminal en Cloud Shell y subir una versión
   nueva del secreto.
 - El token no es eterno: Biwenger lo caduca cuando quiere y entonces hay
