@@ -24,12 +24,7 @@
 - Las fixtures nuevas (`session_record`, `store`, `two_user_store`, clientes de prueba, etc.) se añaden a `tests/conftest.py` o al fichero de test que las usa, con datos sintéticos como los existentes. El usuario de prueba se llama `marc`. No se cambian las fixtures que ya hay.
 - Región `europe-southwest1`. Mínimo 0 instancias, máximo 1.
 - La clave de acceso tiene 32 caracteres como mínimo.
-- Cada commit termina con estas dos líneas:
-
-  ```
-  Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
-  Claude-Session: https://claude.ai/code/session_012vv2p7UBxGKfPi4HpqMNrx
-  ```
+- Commits pequeños, uno por tarea como mínimo, con el mensaje que indica cada tarea.
 
 ## Decisiones que concretan la spec
 
