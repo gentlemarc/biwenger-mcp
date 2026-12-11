@@ -16,6 +16,7 @@ dependencies = [
 
 [project.scripts]
 biwenger = "biwenger_mcp.cli:main"
+biwenger-remote = "biwenger_mcp.remote.cli:main"
 
 [dependency-groups]
 dev = ["pytest>=8,<10", "pytest-asyncio>=1,<2", "ruff>=0.12,<1"]
